@@ -1,0 +1,114 @@
+# anak-ayam-game
+anak ayam kuu
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🐥anak ayam game🐥</title>
+
+<!-- Firebase (compat agar aman di HTML biasa) -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,Helvetica,sans-serif}
+body{background:#fff8dc;overflow:hidden}
+#game{width:100vw;height:100vh;display:flex;flex-direction:column;align-items:center}
+h1{margin:10px 0}
+#menu{font-size:14px;margin-bottom:6px}
+#menu span{cursor:pointer}
+#menu b{font-weight:900}
+#score{margin:6px;font-size:18px}
+#ayam{width:120px;cursor:pointer;transition:transform .15s;user-select:none}
+#pesanBox{position:absolute;bottom:0;width:100%;background:#fff;padding:8px;border-top:1px solid #ddd}
+#pesanList{max-height:90px;overflow:auto;font-size:13px;margin-bottom:4px}
+input,button{padding:6px;margin:2px;font-size:14px}
+</style>
+</head>
+<body>
+<div id="game">
+  <h1>🐥anak ayam game🐥</h1>
+  <div id="menu">
+    <span>klik ayam</span> • <b>for you</b> • <span>kirim pesan</span>
+  </div>
+  <div id="score">Score: <span id="scoreNum">0</span> | High Score: <span id="highScore">0</span></div>
+  <img id="ayam" src="https://i.imgur.com/2yaf2wb.png" alt="anak ayam lucu">
+</div>
+
+<div id="pesanBox">
+  <div id="pesanList"></div>
+  <input id="nama" placeholder="Nama">
+  <input id="pesan" placeholder="Pesan">
+  <button id="kirim">Kirim</button>
+</div>
+
+<script>
+// ================= FIREBASE CONFIG =================
+const firebaseConfig = {
+  apiKey: "AIzaSyAIX1itomLKjTNHWpqTnv_1UcTtZm3Kv2k",
+  authDomain: "anak-ayam-game.firebaseapp.com",
+  databaseURL: "https://anak-ayam-game-default-rtdb.firebaseio.com",
+  projectId: "anak-ayam-game",
+  storageBucket: "anak-ayam-game.appspot.com",
+  messagingSenderId: "83510538714",
+  appId: "1:83510538714:web:0d2d53023579b7232250e3"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+// ================= GAME =================
+let score = 0;
+const ayam = document.getElementById('ayam');
+const scoreNum = document.getElementById('scoreNum');
+
+function moveAyam(){
+  ayam.style.position = 'absolute';
+  ayam.style.left = Math.random()*(window.innerWidth-120) + 'px';
+  ayam.style.top  = (100 + Math.random()*(window.innerHeight-320)) + 'px';
+}
+
+ayam.onclick = () => {
+  score++;
+  scoreNum.textContent = score;
+  ayam.style.transform = 'scale(1.2)';
+  setTimeout(()=>ayam.style.transform='scale(1)',120);
+  moveAyam();
+
+  db.ref('highscore').transaction(h => {
+    if (!h || score > h) return score;
+    return h;
+  });
+};
+
+// ================= HIGH SCORE GLOBAL =================
+db.ref('highscore').on('value', snap => {
+  document.getElementById('highScore').textContent = snap.val() || 0;
+});
+
+// ================= PESAN GLOBAL =================
+const pesanList = document.getElementById('pesanList');
+
+db.ref('pesan').limitToLast(30).on('child_added', snap => {
+  const d = snap.val();
+  const div = document.createElement('div');
+  div.textContent = d.nama + ' : ' + d.isi;
+  pesanList.appendChild(div);
+  pesanList.scrollTop = pesanList.scrollHeight;
+});
+
+// KIRIM PESAN
+document.getElementById('kirim').onclick = () => {
+  const nama = document.getElementById('nama').value.trim();
+  const isi  = document.getElementById('pesan').value.trim();
+  if (!nama || !isi) return;
+  db.ref('pesan').push({ nama, isi });
+  document.getElementById('pesan').value = '';
+};
+
+moveAyam();
+</script>
+</body>
+  </html>
+  
